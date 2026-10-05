@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="theme-color" content="#0879df">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Hedef Takip">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icons/icon-180.png">
+    <title>Hedef Takip – Bireysel Hedef Takip</title>
+    <style>
+        *{box-sizing:border-box}body{margin:0;background:#eef3f8;color:#17324d;font-family:Arial,sans-serif}
+        .app{max-width:430px;min-height:100vh;margin:auto;background:#fff}
+        main{padding:14px 13px 78px}.page{display:none}.page.active{display:block}h2{font-size:19px;margin:4px 0 13px}
+        .info{background:#edf6ff;border-radius:12px;padding:11px;font-size:12px;line-height:1.45;margin-bottom:12px}
+        .card{border:1px solid #dce7f1;border-radius:14px;padding:13px;margin-bottom:12px}.card.red{background:#fff5f5;border-color:#ffd0d0}.card.green{background:#f1fff7;border-color:#c7f0d8}.card.blue{background:#f2f8ff}
+        .title{font-weight:800;margin-bottom:9px}.red .title{color:#d52222}.green .title{color:#07824c}
+        label{font-size:11px;font-weight:700;display:block;margin:8px 0 5px}input{width:100%;padding:10px;border:1px solid #c8d7e5;border-radius:9px;font-size:15px}
+        /* Günlük Hedef Takip: sayı alanlarında yukarı/aşağı oklarını kaldır */
+        #tRev,#tTx,#tAvg,#aRev,#aTx,#aAvg{ -moz-appearance:textfield; appearance:textfield; }
+        #tRev::-webkit-outer-spin-button,#tRev::-webkit-inner-spin-button,#tTx::-webkit-outer-spin-button,#tTx::-webkit-inner-spin-button,#tAvg::-webkit-outer-spin-button,#tAvg::-webkit-inner-spin-button,#aRev::-webkit-outer-spin-button,#aRev::-webkit-inner-spin-button,#aTx::-webkit-outer-spin-button,#aTx::-webkit-inner-spin-button,#aAvg::-webkit-outer-spin-button,#aAvg::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+        .grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+        button{border:0;background:#0879df;color:#fff;font-weight:700;border-radius:9px;padding:11px 12px}.full{width:100%;margin-top:10px}
+        table{width:100%;border-collapse:collapse;font-size:10px}th,td{padding:7px 3px;border-bottom:1px solid #e5ebf0;text-align:right}th:first-child,td:first-child{text-align:left}
+        .metric{background:#fff;border:1px solid #e0e8ef;border-radius:10px;padding:9px;text-align:center}.metric small{font-size:10px}.metric b{display:block;margin-top:4px;font-size:15px}.forecastPct{display:block;margin-top:3px;font-size:11px;font-weight:700;color:#0879df}
+        .progress{height:8px;background:#e2ebf2;border-radius:10px;overflow:hidden;margin-top:5px}.fill{height:100%;background:#08a366}
+        .result{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.score{padding:10px;border-radius:10px;background:#fff0f0;border:1px solid #ffd2d2;text-align:center;color:#c72222}.score b{display:block;font-size:17px;margin-top:4px}
+        .total{background:#07864f;color:white;border-radius:11px;padding:12px;text-align:center;margin-top:10px}.total b{font-size:23px}
+        .forecast{display:grid;grid-template-columns:1fr 1fr;gap:8px}.forecast .metric{background:#eef8ff}
+
+        .dailyActions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}.danger{background:#d52222}.success{background:#07864f}.dailySave{background:#0879df}
+        .calDay.off{background:#f1f3f5;border-color:#cbd2d8}.calDay.off .shiftLetter{background:#6c757d;color:#fff}.calDay.report{background:#fff5e8;border-color:#f5c078}.calDay.report .shiftLetter{background:#ef8b17;color:#fff}.calDay.leave{background:#eef6ff;border-color:#9bc7f5}.calDay.leave .shiftLetter{background:#0879df;color:#fff}.calDay.unpaid{background:#f4efff;border-color:#c9b4f5}.calDay.unpaid .shiftLetter{background:#7b3fe4;color:#fff}.statusChoices{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}.statusChoice{min-height:52px;font-size:15px}.statusChoice.off{background:#6c757d}.statusChoice.m{background:#16a05a}.statusChoice.e{background:#d52222}.statusChoice.report{background:#ef8b17}.statusChoice.leave{background:#0879df}.statusChoice.unpaid{background:#7b3fe4}.statusChoice.clear{background:#eef3f8;color:#536a7e;grid-column:1/-1}
+        .nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-top:1px solid #dce5ed;box-shadow:0 -3px 14px rgba(20,50,80,.10);padding-bottom:env(safe-area-inset-bottom,0)}
+        .nav button{background:#fff;color:#536a7e;border-radius:0;font-size:11px;line-height:1.15;min-height:72px;padding:10px 2px;font-weight:800}.nav button.active{color:#0879df;background:#edf6ff}.nav button.shift.active{color:#7b3fe4;background:#f3edff}.shiftCalendar{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}.calHead{font-size:10px;font-weight:800;text-align:center;color:#60778b;padding:4px 0}.calDay{min-height:54px;border:1px solid #dce7f1;border-radius:10px;background:#fff;padding:5px 2px;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}.calDay .num{font-size:13px;font-weight:800;color:#17324d}.calDay .shiftLetter{width:25px;height:25px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px}.calDay.morning{background:#eafaf1;border-color:#9be0b9}.calDay.morning .shiftLetter{background:#16a05a;color:#fff}.calDay.evening{background:#fff0f0;border-color:#f0a3a3}.calDay.evening .shiftLetter{background:#d52222;color:#fff}.calDay.selected{outline:3px solid #0879df;outline-offset:1px}.calDay.empty{background:transparent;border:0;cursor:default}.shiftEditor{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.shiftChoice{min-height:58px;font-size:18px;border-radius:12px}.shiftChoice.m{background:#16a05a}.shiftChoice.e{background:#d52222}.shiftChoice.clear{background:#eef3f8;color:#536a7e;grid-column:1/-1;font-size:14px;min-height:46px}.shiftHint{font-size:11px;color:#60778b;margin-top:8px;line-height:1.4}.shiftSelectedDate{text-align:center;font-size:15px;font-weight:800;color:#17324d;margin:8px 0 2px}@media(max-width:360px){.nav button{font-size:10px;min-height:68px;padding:8px 1px}.shiftCalendar{gap:4px}.calDay{min-height:50px}.calDay .num{font-size:12px}}
+
+        /* v8 modern responsive UI */
+        body{background:linear-gradient(180deg,#eaf2f9 0%,#f7fbff 100%)}
+        .app{box-shadow:0 0 28px rgba(22,57,91,.10)}
+        .pageHead{display:flex;align-items:center;gap:10px;color:#fff;border-radius:16px;padding:14px 15px;margin:2px 0 13px;box-shadow:0 6px 16px rgba(20,50,80,.14)}
+        .pageHead .phIcon{width:42px;height:42px;border-radius:13px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:23px}
+        .pageHead .phText{font-size:19px;font-weight:900;line-height:1.1}.pageHead small{display:block;font-size:10px;font-weight:700;opacity:.9;margin-top:3px}
+        .pageHead.blue{background:linear-gradient(135deg,#0879df,#2859e8)}
+        .pageHead.purple{background:linear-gradient(135deg,#5b2be0,#8a35e8)}
+        .pageHead.green{background:linear-gradient(135deg,#069a70,#14b982)}
+        .pageHead.orange{background:linear-gradient(135deg,#f46b22,#ff9a28)}
+        .nav{min-height:78px;padding-top:3px;background:rgba(255,255,255,.98)}
+        .nav button{min-height:78px;font-size:12px;line-height:1.05;padding:8px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-top:3px solid transparent;transition:.15s}
+        .nav button .navIcon{font-size:24px;line-height:1;display:block}
+        .nav button.active{color:#0879df;background:#e9f4ff;border-top-color:#0879df;transform:translateY(-2px)}
+        .nav button:nth-child(2).active{color:#6b2ce6;background:#f2ebff;border-top-color:#6b2ce6}
+        .nav button:nth-child(3).active{color:#07966b;background:#e8fbf4;border-top-color:#07966b}
+        .nav button:nth-child(4).active{color:#f07822;background:#fff1e7;border-top-color:#f07822}
+        #rows td:last-child{width:48px;text-align:center}.deleteBtn{background:#e3262e!important;color:#fff!important;border-radius:8px!important;padding:8px 9px!important;font-size:11px!important;font-weight:900!important;min-width:42px;box-shadow:0 2px 6px rgba(227,38,46,.22)}
+        .dailyRecordsCard .title{font-size:15px}.dailyRecordsCard{border-radius:16px}.dailySave{font-size:15px;padding:14px;border-radius:12px}
+        @media(max-width:360px){.nav{min-height:72px}.nav button{min-height:72px;font-size:10px}.nav button .navIcon{font-size:21px}.pageHead .phText{font-size:17px}.pageHead .phIcon{width:38px;height:38px}}
+    </style>
+</head>
+<body>
+<div class="app">
+    <main>
+
+        <section id="tracking" class="page active">
+            <div class="pageHead blue"><div class="phIcon">📊</div><div class="phText">Günlük Hedef Takip<small>Günlük performans ve sonuçlar</small></div></div>
+            <div class="info">Bu sayfa <b>aylık hedeften bağımsızdır</b>. Personel günlük hedeflerini ve o gün yaptığı değerleri kendisi girer. Hedefler ve yapılanlar ayrı ayrı saklanır.</div>
+            <div class="grid2">
+                <div class="card red"><div class="title">HEDEFLER</div><label>Revenue Hedefi (₺)</label><input id="tRev" type="number" placeholder="Hedef giriniz"><label>İşlem Hedefi</label><input id="tTx" type="number" placeholder="Hedef giriniz"><label>Averaj Hedefi (₺)</label><input id="tAvg" type="number" placeholder="Hedef giriniz"></div>
+                <div class="card green"><div class="title">YAPILANLAR</div><label>Yapılan Revenue (₺)</label><input id="aRev" type="number" placeholder="Gerçekleşen giriniz"><label>Yapılan İşlem</label><input id="aTx" type="number" placeholder="Gerçekleşen giriniz"><label>Yapılan Averaj (₺)</label><input id="aAvg" type="number" placeholder="Gerçekleşen giriniz"></div>
+            </div>
+
+            <div class="card"><div class="title">PERFORMANS SONUÇLARI</div><div class="result"><div class="score">Revenue<b id="pRev">0%</b><small>%40</small></div><div class="score">Averaj<b id="pAvg">0%</b><small>%40</small></div><div class="score">İşlem<b id="pTx">0%</b><small>%20</small></div></div><div class="total">TOPLAM PERFORMANS <b id="pTotal">0%</b></div></div>
+        </section>
+
+        <section id="daily" class="page">
+            <div class="pageHead purple"><div class="phIcon">📝</div><div class="phText">Günlük Kayıt<small>Revenue • İşlem • Volume</small></div></div>
+            <div class="info">Her gün sadece <b>Revenue, İşlem ve Volume</b> girilir. Averaj sisteme otomatik olarak <b>Volume ÷ İşlem</b> şeklinde hesaplanır; kullanıcı averaj girmez.</div>
+            <div class="card">
+                <label>Tarih</label><input id="dDate" type="date" onchange="loadShiftForDate()">
+                <div class="grid2">
+                    <div><label>Vardiya</label><select id="dShift" class="shiftSelect"><option value="">Seçiniz</option><option value="Morning">Morning</option><option value="Evening">Evening</option></select></div>
+                    <div><label>Counter</label><input id="dCounter" class="counterInput" type="text" placeholder="Örn. 28"></div>
+                </div>
+                <div class="grid3">
+                    <div><label>Revenue</label><input id="dRev" type="number"></div>
+                    <div><label>İşlem</label><input id="dTx" type="number"></div>
+                    <div><label>Volume</label><input id="dVol" type="number"></div>
+                </div>
+                <button class="full" onclick="addRecord()">Günlük Kaydı Kaydet</button>
+            </div>
+            <div class="card dailyRecordsCard">
+                <div class="title">GÜNLÜK KAYITLAR</div>
+                <div style="font-size:11px;color:#687d90;margin-bottom:8px">Averaj otomatik hesaplanır. Hatalı kaydı <b>Sil</b> butonuyla kaldırabilirsiniz.</div>
+                <div style="overflow-x:auto"><table><thead><tr><th>Tarih</th><th>Vardiya</th><th>Counter</th><th>Revenue</th><th>İşlem</th><th>Volume</th><th>Averaj</th><th>Sil</th></tr></thead><tbody id="rows"></tbody></table></div>
+            </div>
+        </section>
+
+
+        <section id="shift" class="page">
+            <div class="pageHead green"><div class="phIcon">🗓️</div><div class="phText">Vardiya Takvimi<small>M • E • OFF • İzin durumları</small></div></div>
+            <div class="info">Takvimde bir güne dokunun. <b>M</b> yeşil, <b>E</b> kırmızı; <b>OFF</b>, <b>RAPOR</b>, <b>İZİN</b> ve <b>ÜCRETSİZ İZİN</b> ayrı renklerle takip edilir.</div>
+            <div class="card blue"><div class="title">VARDİYA / İZİN TAKVİMİ</div><label>Ay</label><input id="shiftMonth" type="month"><div id="shiftSelectedDate" class="shiftSelectedDate">Tarih seçiniz</div><div id="shiftEditor" class="statusChoices"><button type="button" class="statusChoice m" onclick="setSelectedShift('Morning')">M — Morning</button><button type="button" class="statusChoice e" onclick="setSelectedShift('Evening')">E — Evening</button><button type="button" class="statusChoice off" onclick="setSelectedShift('OFF')">OFF</button><button type="button" class="statusChoice report" onclick="setSelectedShift('Rapor')">RAPOR</button><button type="button" class="statusChoice leave" onclick="setSelectedShift('İzin')">İZİN</button><button type="button" class="statusChoice unpaid" onclick="setSelectedShift('Ücretsiz İzin')">ÜCRETSİZ İZİN</button><button type="button" class="statusChoice clear" onclick="setSelectedShift('')">Seçimi Temizle</button></div><div class="shiftCalendar" id="shiftCalendar"></div><div class="shiftHint">Tarih hücresine dokun, ardından durum seç. Seçilen gün takvimde hemen renk değiştirir ve ay boyunca cihazda saklanır.</div></div>
+        </section>
+
+        <section id="monthly" class="page">
+            <div class="pageHead orange"><div class="phIcon">🎯</div><div class="phText">Aylık Hedef<small>Hedefler ve aylık gerçekleşmeler</small></div></div>
+            <div class="info">Aylık hedefler ve <b>toplam çalışma günü manuel</b> girilir. Gerçekleşmeler günlük kayıtlardan otomatik hesaplanır. Çalışma günü sayısı günlük kayıtlardan alınmaz.</div>
+
+            <div class="card red">
+                <div class="title">AYLIK HEDEFLER — MANUEL GİRİŞ</div>
+                <label>Ay</label><input id="month" type="month">
+                <div class="grid2">
+                    <div><label>Toplam Çalışma Günü</label><input id="mDays" type="number" value="0" min="0"></div>
+                    <div><label>Revenue Hedefi (₺)</label><input id="mRev" type="number" value="0"></div>
+                    <div><label>İşlem Hedefi</label><input id="mTx" type="number" value="0"></div>
+                    <div><label>Volume Hedefi</label><input id="mVol" type="number" value="0"></div>
+                    <div><label>Averaj Hedefi (₺)</label><input id="mAvg" type="number" value="0"></div>
+                </div>
+                <button class="full" onclick="saveTargets()">Aylık Hedefleri Kaydet</button>
+            </div>
+
+            <div class="card green">
+                <div class="title">AYLIK GERÇEKLEŞMELER — OTOMATİK</div>
+                <div class="grid2">
+                    <div class="metric"><small>Toplam Revenue</small><b id="actRev">₺0</b><div class="progress"><div id="barRev" class="fill" style="width:0%"></div></div><small id="pctRev">0%</small></div>
+                    <div class="metric"><small>Toplam İşlem</small><b id="actTx">0</b><div class="progress"><div id="barTx" class="fill" style="width:0%"></div></div><small id="pctTx">0%</small></div>
+                    <div class="metric"><small>Toplam Volume</small><b id="actVol">0</b><div class="progress"><div id="barVol" class="fill" style="width:0%"></div></div><small id="pctVol">0%</small></div>
+                    <div class="metric"><small>Gerçekleşen Averaj</small><b id="actAvg">0</b><div class="progress"><div id="barAvg" class="fill" style="width:0%"></div></div><small id="pctAvg">0%</small></div>
+                </div>
+            </div>
+
+            <div class="card blue">
+                <div class="title">GÜNLÜK ORTALAMA GİDİŞAT</div>
+                <div class="grid2">
+                    <div class="metric"><small>Mevcut Günlük Revenue</small><b id="paceRev">₺0</b></div>
+                    <div class="metric"><small>Gerekli Günlük Revenue</small><b id="needRev">₺0</b></div>
+                    <div class="metric"><small>Mevcut Günlük İşlem</small><b id="paceTx">0</b></div>
+                    <div class="metric"><small>Gerekli Günlük İşlem</small><b id="needTx">0</b></div>
+                    <div class="metric"><small>Mevcut Günlük Volume</small><b id="paceVol">0</b></div>
+                    <div class="metric"><small>Gerekli Günlük Volume</small><b id="needVol">0</b></div>
+                </div>
+                <div style="font-size:11px;color:#60778b;margin-top:9px">Mevcut günlük ortalama = gerçekleşen toplam ÷ geçen kayıt günü. Gerekli günlük ortalama = kalan hedef ÷ kalan çalışma günü.</div>
+            </div>
+
+            <div class="card blue">
+                <div class="title">BÖYLE GİDERSE AY SONU TAHMİNİ</div>
+                <div class="forecast">
+                    <div class="metric"><small>Tahmini Revenue</small><b id="fRev">₺0</b><span class="forecastPct" id="fRevPct">0%</span></div>
+                    <div class="metric"><small>Tahmini İşlem</small><b id="fTx">0</b><span class="forecastPct" id="fTxPct">0%</span></div>
+                    <div class="metric"><small>Tahmini Volume</small><b id="fVol">0</b><span class="forecastPct" id="fVolPct">0%</span></div>
+                    <div class="metric"><small>Tahmini Averaj</small><b id="fAvg">0</b><span class="forecastPct" id="fAvgPct">0%</span></div>
+                </div>
+                <div class="total" style="background:#0879df">Tahmini Revenue Hedef Gerçekleşmesi <b id="fPct">0%</b></div>
+                <div style="font-size:11px;color:#60778b;margin-top:8px">Tahmin, mevcut günlük kayıtların ortalaması ile kalan çalışma günleri projekte edilerek hesaplanır.</div>
+            </div>
+        </section>
+
+    </main>
+    <div class="nav"><button class="active" onclick="show('tracking',this)"><span class="navIcon">📊</span><span>Günlük<br>Takip</span></button><button onclick="show('daily',this)"><span class="navIcon">📝</span><span>Günlük<br>Kayıt</span></button><button onclick="show('monthly',this)"><span class="navIcon">🎯</span><span>Aylık<br>Hedef</span></button><button class="shift" onclick="show('shift',this)"><span class="navIcon">🗓️</span><span>Vardiya</span></button></div>
+</div>
+
+<script>
+    let records=JSON.parse(localStorage.getItem('ge_records_v14')||'[]');
+    let targets=JSON.parse(localStorage.getItem('ge_targets_v14')||'{}');
+    let shifts=JSON.parse(localStorage.getItem('ge_shifts_v14')||'{}');
+
+    function daysInMonth(ym){const [y,m]=ym.split('-').map(Number);return new Date(y,m,0).getDate();}
+    let selectedShiftDate='';
+    function formatShiftDate(date){const [y,m,d]=date.split('-').map(Number);return d+' '+['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'][m-1]+' '+y;}
+    function renderShiftCalendar(){
+     const ym=shiftMonth.value || new Date().toISOString().slice(0,7);
+     const [y,m]=ym.split('-').map(Number); const firstDay=new Date(y,m-1,1).getDay(); const mondayFirst=(firstDay+6)%7; const n=daysInMonth(ym);
+     let html=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'].map(x=>`<div class="calHead">${x}</div>`).join('');
+     for(let i=0;i<mondayFirst;i++) html+='<div class="calDay empty"></div>';
+     for(let d=1;d<=n;d++){const date=ym+'-'+String(d).padStart(2,'0'); const v=shifts[date]||{}; const map={Morning:['morning','M'],Evening:['evening','E'],OFF:['off','O'],Rapor:['report','R'],İzin:['leave','İ'],'Ücretsiz İzin':['unpaid','Ü']}; const meta=map[v.shift]||['','']; const cls=meta[0],letter=meta[1]; html+=`<button type="button" class="calDay ${cls} ${selectedShiftDate===date?'selected':''}" onclick="selectShiftDate('${date}')"><span class="num">${d}</span>${letter?`<span class="shiftLetter">${letter}</span>`:''}</button>`;}
+     shiftCalendar.innerHTML=html;
+     if(!selectedShiftDate || !selectedShiftDate.startsWith(ym)) selectedShiftDate=ym+'-01';
+     shiftSelectedDate.textContent=formatShiftDate(selectedShiftDate);
+     // re-render once to apply selected outline to the default date
+     if(!document.querySelector('.calDay.selected')){const btns=shiftCalendar.querySelectorAll('.calDay');btns.forEach(b=>{if(b.textContent.trim().startsWith(String(Number(selectedShiftDate.slice(-2))))) b.classList.add('selected')})}
+    }
+    function selectShiftDate(date){selectedShiftDate=date;renderShiftCalendar();}
+    function setSelectedShift(type){if(!selectedShiftDate)return; if(type) shifts[selectedShiftDate]={shift:type,counter:(shifts[selectedShiftDate]||{}).counter||''}; else shifts[selectedShiftDate]={counter:(shifts[selectedShiftDate]||{}).counter||''}; localStorage.setItem('ge_shifts_v14',JSON.stringify(shifts)); renderShiftCalendar(); loadShiftForDate(); render();}
+    function loadShiftForDate(){if(!dDate.value)return;const v=shifts[dDate.value]||{};dShift.value=v.shift||'';dCounter.value=v.counter||'';}
+    shiftMonth.addEventListener('change',()=>{selectedShiftDate=shiftMonth.value+'-01';renderShiftCalendar();});
+    function show(id,btn){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));btn.classList.add('active');render();}
+    function saveDailyTargets(){const data={rev:+tRev.value||0,tx:+tTx.value||0,avg:+tAvg.value||0};localStorage.setItem('ge_daily_targets_v14',JSON.stringify(data));}
+    function saveDailyActuals(){const data={rev:+aRev.value||0,tx:+aTx.value||0,avg:+aAvg.value||0};localStorage.setItem('ge_daily_actuals_v14',JSON.stringify(data));}
+    function clearDailyTargets(){if(!confirm('Günlük hedeflerin tamamı silinsin mi?'))return;tRev.value='';tTx.value='';tAvg.value='';localStorage.removeItem('ge_daily_targets_v14');}
+    function clearDailyActuals(){if(!confirm('Günlük yapılanların tamamı silinsin mi?'))return;aRev.value='';aTx.value='';aAvg.value='';localStorage.removeItem('ge_daily_actuals_v14');}
+    function loadDailyTracking(){const tg=JSON.parse(localStorage.getItem('ge_daily_targets_v14')||'null');const ac=JSON.parse(localStorage.getItem('ge_daily_actuals_v14')||'null');if(tg){tRev.value=tg.rev||'';tTx.value=tg.tx||'';tAvg.value=tg.avg||'';}if(ac){aRev.value=ac.rev||'';aTx.value=ac.tx||'';aAvg.value=ac.avg||'';}}
+    function autoSaveDailyTracking(){localStorage.setItem('ge_daily_targets_v14',JSON.stringify({rev:+tRev.value||0,tx:+tTx.value||0,avg:+tAvg.value||0}));localStorage.setItem('ge_daily_actuals_v14',JSON.stringify({rev:+aRev.value||0,tx:+aTx.value||0,avg:+aAvg.value||0}));}
+    [tRev,tTx,tAvg,aRev,aTx,aAvg].forEach(el=>el.addEventListener('input',()=>{autoSaveDailyTracking();calculate();}));
+    function saveTargets(){
+     targets={month:month.value,days:+mDays.value||0,rev:+mRev.value||0,tx:+mTx.value||0,vol:+mVol.value||0,avg:+mAvg.value||0};
+     localStorage.setItem('ge_targets_v14',JSON.stringify(targets));render();alert('Aylık hedefler kaydedildi.');
+    }
+    function addRecord(){
+     const date=dDate.value,rev=+dRev.value||0,tx=+dTx.value||0,vol=+dVol.value||0;
+     if(!date)return alert('Tarih giriniz.');
+     const avg=tx?vol/tx:0;
+     const shift=dShift.value||''; const counter=dCounter.value.trim(); records.push({date,rev,tx,vol,avg,shift,counter});records.sort((a,b)=>b.date.localeCompare(a.date)); if(shift||counter){shifts[date]={shift,counter};localStorage.setItem('ge_shifts_v14',JSON.stringify(shifts));}
+     localStorage.setItem('ge_records_v14',JSON.stringify(records));
+     dRev.value='';dTx.value='';dVol.value='';dShift.value='';dCounter.value='';render();
+    }
+    function deleteRecord(index){
+     if(!records[index])return;
+     if(window.confirm(records[index].date+' tarihli kaydı silmek istediğinize emin misiniz?')){records.splice(index,1);localStorage.setItem('ge_records_v14',JSON.stringify(records));render();}
+    }
+    function pct(actual,target){return target?actual/target*100:0}
+    function render(){
+     if(targets.month){month.value=targets.month;mDays.value=targets.days||0;mRev.value=targets.rev||0;mTx.value=targets.tx||0;mVol.value=targets.vol||0;mAvg.value=targets.avg||0;} else {mDays.value=0;mRev.value=0;mTx.value=0;mVol.value=0;mAvg.value=0;}
+     const selected=month.value, rr=records.filter(r=>!selected||r.date.startsWith(selected));
+     const rev=rr.reduce((s,r)=>s+r.rev,0),tx=rr.reduce((s,r)=>s+r.tx,0),vol=rr.reduce((s,r)=>s+r.vol,0),avg=tx?vol/tx:0;
+     const pr=pct(rev,+mRev.value||0),pt=pct(tx,+mTx.value||0),pv=pct(vol,+mVol.value||0),pa=pct(avg,+mAvg.value||0);
+     actRev.textContent='₺'+rev.toLocaleString('tr-TR');actTx.textContent=tx.toLocaleString('tr-TR');actVol.textContent=vol.toLocaleString('tr-TR');actAvg.textContent=avg.toFixed(0);
+     pctRev.textContent=pr.toFixed(1)+'%';pctTx.textContent=pt.toFixed(1)+'%';pctVol.textContent=pv.toFixed(1)+'%';pctAvg.textContent=pa.toFixed(1)+'%';
+     barRev.style.width=Math.min(pr,100)+'%';barTx.style.width=Math.min(pt,100)+'%';barVol.style.width=Math.min(pv,100)+'%';barAvg.style.width=Math.min(pa,100)+'%';
+
+     rows.innerHTML=records.map((r,i)=>`<tr><td>${r.date}</td><td>${r.shift||'-'}</td><td>${r.counter||'-'}</td><td>₺${r.rev.toLocaleString('tr-TR')}</td><td>${r.tx}</td><td>${r.vol.toLocaleString('tr-TR')}</td><td>${r.avg.toFixed(0)}</td><td><button type="button" class="deleteBtn" data-index="${i}">Sil</button></td></tr>`).join('');
+
+     // Daily pace: total working days is MANUAL. Worked days are the number of daily records in the selected month.
+     const workDays=Math.max(0,+mDays.value||0), workedDays=rr.length, remaining=Math.max(workDays-workedDays,0);
+     const currentDailyRev=workedDays?rev/workedDays:0,currentDailyTx=workedDays?tx/workedDays:0,currentDailyVol=workedDays?vol/workedDays:0;
+     const requiredDailyRev=remaining?Math.max((+mRev.value||0)-rev,0)/remaining:0;
+     const requiredDailyTx=remaining?Math.max((+mTx.value||0)-tx,0)/remaining:0;
+     const requiredDailyVol=remaining?Math.max((+mVol.value||0)-vol,0)/remaining:0;
+     paceRev.textContent='₺'+currentDailyRev.toLocaleString('tr-TR',{maximumFractionDigits:0});
+     paceTx.textContent=Math.round(currentDailyTx).toLocaleString('tr-TR');
+     paceVol.textContent=Math.round(currentDailyVol).toLocaleString('tr-TR');
+     needRev.textContent='₺'+requiredDailyRev.toLocaleString('tr-TR',{maximumFractionDigits:0});
+     needTx.textContent=Math.round(requiredDailyTx).toLocaleString('tr-TR');
+     needVol.textContent=Math.round(requiredDailyVol).toLocaleString('tr-TR');
+     const dailyRev=currentDailyRev,dailyTx=currentDailyTx,dailyVol=currentDailyVol;
+     const fr=rev+dailyRev*remaining,ft=tx+dailyTx*remaining,fv=vol+dailyVol*remaining,fa=ft?fv/ft:0;
+     fRev.textContent='€'+fr.toLocaleString('tr-TR',{maximumFractionDigits:0});fTx.textContent=Math.round(ft).toLocaleString('tr-TR');fVol.textContent=Math.round(fv).toLocaleString('tr-TR');fAvg.textContent=fa.toFixed(0);
+     const forecastRevenuePct=+mRev.value ? (fr/+mRev.value)*100 : 0;
+     const forecastTxPct=+mTx.value ? (ft/+mTx.value)*100 : 0;
+     const forecastVolPct=+mVol.value ? (fv/+mVol.value)*100 : 0;
+     const forecastAvgPct=+mAvg.value ? (fa/+mAvg.value)*100 : 0;
+     fRevPct.textContent=forecastRevenuePct.toFixed(1)+'%';
+     fTxPct.textContent=forecastTxPct.toFixed(1)+'%';
+     fVolPct.textContent=forecastVolPct.toFixed(1)+'%';
+     fAvgPct.textContent=forecastAvgPct.toFixed(1)+'%';
+     fPct.textContent=forecastRevenuePct.toFixed(1)+'%';
+    }
+    rows.addEventListener('click',function(e){
+     const btn=e.target.closest('.deleteBtn');
+     if(!btn)return;
+     const index=Number(btn.dataset.index);
+     if(!Number.isInteger(index)||!records[index])return;
+     const rec=records[index];
+     records.splice(index,1);
+     localStorage.setItem('ge_records_v14',JSON.stringify(records));
+     render();
+    });
+
+    function calculate(){
+     const tr=+tRev.value||0, ta=+tAvg.value||0, tt=+tTx.value||0;
+     const ar=+aRev.value||0, aa=+aAvg.value||0, at=+aTx.value||0;
+     const rev=tr>0?(ar/tr)*40:0, avg=ta>0?(aa/ta)*40:0, tx=tt>0?(at/tt)*20:0;
+     pRev.textContent=rev.toFixed(2)+'%';pAvg.textContent=avg.toFixed(2)+'%';pTx.textContent=tx.toFixed(2)+'%';pTotal.textContent=(rev+avg+tx).toFixed(2)+'%';
+    }
+    const now=new Date();month.value=now.toISOString().slice(0,7);shiftMonth.value=now.toISOString().slice(0,7);dDate.value=now.toISOString().slice(0,10);selectedShiftDate=dDate.value;loadDailyTracking();renderShiftCalendar();loadShiftForDate();calculate();render();
+</script>
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+</body></html>
