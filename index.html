@@ -55,18 +55,19 @@
         #rows td:last-child{width:48px;text-align:center}.deleteBtn{background:#e3262e!important;color:#fff!important;border-radius:8px!important;padding:8px 9px!important;font-size:11px!important;font-weight:900!important;min-width:42px;box-shadow:0 2px 6px rgba(227,38,46,.22)}
         .dailyRecordsCard .title{font-size:15px}.dailyRecordsCard{border-radius:16px}.dailySave{font-size:15px;padding:14px;border-radius:12px}
         @media(max-width:360px){.nav{min-height:72px}.nav button{min-height:72px;font-size:10px}.nav button .navIcon{font-size:21px}.pageHead .phText{font-size:17px}.pageHead .phIcon{width:38px;height:38px}}
-    </style>
+    .eur{display:block;font-size:11px;color:#0879df;font-weight:600;margin-top:3px;white-space:nowrap}.fxbox{margin-bottom:12px}.fxbox button{padding:8px}.fxbox input{min-width:0}
+</style>
 </head>
 <body>
 <div class="app">
-    <main>
+    <main><div class="card fxbox"><div class="title">EUR / TL Kuru · 1.5</div><div class="grid2"><input id="fxInput" type="number" step="any" min="0" placeholder="1 EUR kaç TL?"><button onclick="saveFx()">Kuru Kaydet</button></div><button class="full" onclick="refreshFx()">Otomatik Kuru Güncelle</button><small id="fxStatus" role="status"></small></div>
 
         <section id="tracking" class="page active">
             <div class="pageHead blue"><div class="phIcon">📊</div><div class="phText">Günlük Hedef Takip<small>Günlük performans ve sonuçlar</small></div></div>
             <div class="info">Bu sayfa <b>aylık hedeften bağımsızdır</b>. Personel günlük hedeflerini ve o gün yaptığı değerleri kendisi girer. Hedefler ve yapılanlar ayrı ayrı saklanır.</div>
             <div class="grid2">
                 <div class="card red"><div class="title">HEDEFLER</div><label>Revenue Hedefi (₺)</label><input id="tRev" type="number" placeholder="Hedef giriniz"><label>İşlem Hedefi</label><input id="tTx" type="number" placeholder="Hedef giriniz"><label>Averaj Hedefi (₺)</label><input id="tAvg" type="number" placeholder="Hedef giriniz"></div>
-                <div class="card green"><div class="title">YAPILANLAR</div><label>Yapılan Revenue (₺)</label><input id="aRev" type="number" placeholder="Gerçekleşen giriniz"><label>Yapılan İşlem</label><input id="aTx" type="number" placeholder="Gerçekleşen giriniz"><label>Yapılan Averaj (₺)</label><input id="aAvg" type="number" placeholder="Gerçekleşen giriniz"></div>
+                <div class="card green"><div class="title">YAPILANLAR</div><label>Yapılan Revenue (₺)</label><input id="aRev" type="number" placeholder="Gerçekleşen giriniz"><span class="eur" id="aRevEur"></span><label>Yapılan İşlem</label><input id="aTx" type="number" placeholder="Gerçekleşen giriniz"><label>Yapılan Averaj (₺)</label><input id="aAvg" type="number" placeholder="Gerçekleşen giriniz"><span class="eur" id="aAvgEur"></span></div>
             </div>
 
             <div class="card"><div class="title">PERFORMANS SONUÇLARI</div><div class="result"><div class="score">Revenue<b id="pRev">0%</b><small>%40</small></div><div class="score">Averaj<b id="pAvg">0%</b><small>%40</small></div><div class="score">İşlem<b id="pTx">0%</b><small>%20</small></div></div><div class="total">TOPLAM PERFORMANS <b id="pTotal">0%</b></div></div>
@@ -160,7 +161,18 @@
 </div>
 
 <script>
-    let records=JSON.parse(localStorage.getItem('ge_records_v14')||'[]');
+    let fx=0, fxNote='Kur henüz alınmadı';
+try{const cached=JSON.parse(localStorage.getItem('ge_fx_v15')||'null');if(cached&&cached.rate>0){fx=cached.rate;fxNote='Son kayıtlı kur: '+cached.note;}}catch(e){}
+function eur(v){return fx>0?'€'+(v/fx).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2}):'EUR —';}
+function tl(v){return v.toLocaleString('tr-TR',{maximumFractionDigits:2})+' TL';}
+function money(v){return tl(v)+'<span class="eur">'+eur(v)+'</span>';}
+function setFx(rate,note){fx=rate;fxNote=note;try{localStorage.setItem('ge_fx_v15',JSON.stringify({rate,note}));}catch(e){}fxInput.value=rate;fxStatus.textContent=note;updateFxViews();}
+function saveFx(){const n=Number(fxInput.value);if(!Number.isFinite(n)||n<=0)return alert('Geçerli bir kur giriniz.');setFx(n,'Manuel kur: '+new Date().toLocaleString('tr-TR'));}
+async function refreshFx(){fxStatus.textContent='Kur alınıyor…';try{const r=await fetch('https://api.frankfurter.dev/v1/latest?base=EUR&symbols=TRY');if(!r.ok)throw Error();const d=await r.json();const n=Number(d.rates.TRY);if(!Number.isFinite(n)||n<=0)throw Error();setFx(n,'Frankfurter referans kuru: '+d.date);}catch(e){fxStatus.textContent='Otomatik kur alınamadı. '+(fx>0?fxNote:'Manuel kur giriniz.');}}
+
+function updateFxViews(){render();updateDailyEur();}
+function updateDailyEur(){for(const id of ["aRev","aAvg"]){const el=document.getElementById(id);document.getElementById(id+"Eur").textContent=el.value===""?"EUR —":eur(Number(el.value));}}
+let records=JSON.parse(localStorage.getItem('ge_records_v14')||'[]');
     let targets=JSON.parse(localStorage.getItem('ge_targets_v14')||'{}');
     let shifts=JSON.parse(localStorage.getItem('ge_shifts_v14')||'{}');
 
@@ -187,10 +199,10 @@
     function saveDailyTargets(){const data={rev:+tRev.value||0,tx:+tTx.value||0,avg:+tAvg.value||0};localStorage.setItem('ge_daily_targets_v14',JSON.stringify(data));}
     function saveDailyActuals(){const data={rev:+aRev.value||0,tx:+aTx.value||0,avg:+aAvg.value||0};localStorage.setItem('ge_daily_actuals_v14',JSON.stringify(data));}
     function clearDailyTargets(){if(!confirm('Günlük hedeflerin tamamı silinsin mi?'))return;tRev.value='';tTx.value='';tAvg.value='';localStorage.removeItem('ge_daily_targets_v14');}
-    function clearDailyActuals(){if(!confirm('Günlük yapılanların tamamı silinsin mi?'))return;aRev.value='';aTx.value='';aAvg.value='';localStorage.removeItem('ge_daily_actuals_v14');}
+    function clearDailyActuals(){if(!confirm('Günlük yapılanların tamamı silinsin mi?'))return;aRev.value='';aTx.value='';aAvg.value='';localStorage.removeItem('ge_daily_actuals_v14');updateDailyEur();}
     function loadDailyTracking(){const tg=JSON.parse(localStorage.getItem('ge_daily_targets_v14')||'null');const ac=JSON.parse(localStorage.getItem('ge_daily_actuals_v14')||'null');if(tg){tRev.value=tg.rev||'';tTx.value=tg.tx||'';tAvg.value=tg.avg||'';}if(ac){aRev.value=ac.rev||'';aTx.value=ac.tx||'';aAvg.value=ac.avg||'';}}
     function autoSaveDailyTracking(){localStorage.setItem('ge_daily_targets_v14',JSON.stringify({rev:+tRev.value||0,tx:+tTx.value||0,avg:+tAvg.value||0}));localStorage.setItem('ge_daily_actuals_v14',JSON.stringify({rev:+aRev.value||0,tx:+aTx.value||0,avg:+aAvg.value||0}));}
-    [tRev,tTx,tAvg,aRev,aTx,aAvg].forEach(el=>el.addEventListener('input',()=>{autoSaveDailyTracking();calculate();}));
+    [tRev,tTx,tAvg,aRev,aTx,aAvg].forEach(el=>el.addEventListener('input',()=>{autoSaveDailyTracking();calculate();updateDailyEur();}));
     function saveTargets(){
      targets={month:month.value,days:+mDays.value||0,rev:+mRev.value||0,tx:+mTx.value||0,vol:+mVol.value||0,avg:+mAvg.value||0};
      localStorage.setItem('ge_targets_v14',JSON.stringify(targets));render();alert('Aylık hedefler kaydedildi.');
@@ -213,11 +225,11 @@
      const selected=month.value, rr=records.filter(r=>!selected||r.date.startsWith(selected));
      const rev=rr.reduce((s,r)=>s+r.rev,0),tx=rr.reduce((s,r)=>s+r.tx,0),vol=rr.reduce((s,r)=>s+r.vol,0),avg=tx?vol/tx:0;
      const pr=pct(rev,+mRev.value||0),pt=pct(tx,+mTx.value||0),pv=pct(vol,+mVol.value||0),pa=pct(avg,+mAvg.value||0);
-     actRev.textContent='₺'+rev.toLocaleString('tr-TR');actTx.textContent=tx.toLocaleString('tr-TR');actVol.textContent=vol.toLocaleString('tr-TR');actAvg.textContent=avg.toFixed(0);
+     actRev.innerHTML=money(rev);actTx.textContent=tx.toLocaleString('tr-TR');actVol.textContent=vol.toLocaleString('tr-TR');actAvg.innerHTML=money(avg);
      pctRev.textContent=pr.toFixed(1)+'%';pctTx.textContent=pt.toFixed(1)+'%';pctVol.textContent=pv.toFixed(1)+'%';pctAvg.textContent=pa.toFixed(1)+'%';
      barRev.style.width=Math.min(pr,100)+'%';barTx.style.width=Math.min(pt,100)+'%';barVol.style.width=Math.min(pv,100)+'%';barAvg.style.width=Math.min(pa,100)+'%';
 
-     rows.innerHTML=records.map((r,i)=>`<tr><td>${r.date}</td><td>${r.shift||'-'}</td><td>${r.counter||'-'}</td><td>₺${r.rev.toLocaleString('tr-TR')}</td><td>${r.tx}</td><td>${r.vol.toLocaleString('tr-TR')}</td><td>${r.avg.toFixed(0)}</td><td><button type="button" class="deleteBtn" data-index="${i}">Sil</button></td></tr>`).join('');
+     rows.innerHTML=records.map((r,i)=>`<tr><td>${r.date}</td><td>${r.shift||'-'}</td><td>${r.counter||'-'}</td><td>${money(r.rev)}</td><td>${r.tx}</td><td>${r.vol.toLocaleString('tr-TR')}</td><td>${money(r.avg)}</td><td><button type="button" class="deleteBtn" data-index="${i}">Sil</button></td></tr>`).join('');
 
      // Daily pace: total working days is MANUAL. Worked days are the number of daily records in the selected month.
      const workDays=Math.max(0,+mDays.value||0), workedDays=rr.length, remaining=Math.max(workDays-workedDays,0);
@@ -225,15 +237,15 @@
      const requiredDailyRev=remaining?Math.max((+mRev.value||0)-rev,0)/remaining:0;
      const requiredDailyTx=remaining?Math.max((+mTx.value||0)-tx,0)/remaining:0;
      const requiredDailyVol=remaining?Math.max((+mVol.value||0)-vol,0)/remaining:0;
-     paceRev.textContent='₺'+currentDailyRev.toLocaleString('tr-TR',{maximumFractionDigits:0});
+     paceRev.innerHTML=money(currentDailyRev);
      paceTx.textContent=Math.round(currentDailyTx).toLocaleString('tr-TR');
      paceVol.textContent=Math.round(currentDailyVol).toLocaleString('tr-TR');
-     needRev.textContent='₺'+requiredDailyRev.toLocaleString('tr-TR',{maximumFractionDigits:0});
+     needRev.innerHTML=money(requiredDailyRev);
      needTx.textContent=Math.round(requiredDailyTx).toLocaleString('tr-TR');
      needVol.textContent=Math.round(requiredDailyVol).toLocaleString('tr-TR');
      const dailyRev=currentDailyRev,dailyTx=currentDailyTx,dailyVol=currentDailyVol;
      const fr=rev+dailyRev*remaining,ft=tx+dailyTx*remaining,fv=vol+dailyVol*remaining,fa=ft?fv/ft:0;
-     fRev.textContent='€'+fr.toLocaleString('tr-TR',{maximumFractionDigits:0});fTx.textContent=Math.round(ft).toLocaleString('tr-TR');fVol.textContent=Math.round(fv).toLocaleString('tr-TR');fAvg.textContent=fa.toFixed(0);
+     fRev.innerHTML=money(fr);fTx.textContent=Math.round(ft).toLocaleString('tr-TR');fVol.textContent=Math.round(fv).toLocaleString('tr-TR');fAvg.innerHTML=money(fa);
      const forecastRevenuePct=+mRev.value ? (fr/+mRev.value)*100 : 0;
      const forecastTxPct=+mTx.value ? (ft/+mTx.value)*100 : 0;
      const forecastVolPct=+mVol.value ? (fv/+mVol.value)*100 : 0;
@@ -250,6 +262,7 @@
      const index=Number(btn.dataset.index);
      if(!Number.isInteger(index)||!records[index])return;
      const rec=records[index];
+     if(!confirm(rec.date+" tarihli kayıt silinsin mi?"))return;
      records.splice(index,1);
      localStorage.setItem('ge_records_v14',JSON.stringify(records));
      render();
@@ -261,7 +274,7 @@
      const rev=tr>0?(ar/tr)*40:0, avg=ta>0?(aa/ta)*40:0, tx=tt>0?(at/tt)*20:0;
      pRev.textContent=rev.toFixed(2)+'%';pAvg.textContent=avg.toFixed(2)+'%';pTx.textContent=tx.toFixed(2)+'%';pTotal.textContent=(rev+avg+tx).toFixed(2)+'%';
     }
-    const now=new Date();month.value=now.toISOString().slice(0,7);shiftMonth.value=now.toISOString().slice(0,7);dDate.value=now.toISOString().slice(0,10);selectedShiftDate=dDate.value;loadDailyTracking();renderShiftCalendar();loadShiftForDate();calculate();render();
+    const now=new Date();month.value=now.toISOString().slice(0,7);shiftMonth.value=now.toISOString().slice(0,7);dDate.value=now.toISOString().slice(0,10);selectedShiftDate=dDate.value;loadDailyTracking();renderShiftCalendar();loadShiftForDate();calculate();render();updateDailyEur();document.getElementById("fxInput").value=fx||"";document.getElementById("fxStatus").textContent=fxNote;refreshFx();
 </script>
 <script>
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
